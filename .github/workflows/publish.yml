@@ -80,8 +80,12 @@ jobs:
       - name: Push package to nuget.org
         shell: pwsh
         run: |
-          dotnet nuget push "artifacts/*.nupkg" --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
-          dotnet nuget push "artifacts/*.snupkg" --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          $package = "artifacts/Saraff.Tiff.$env:PACKAGE_VERSION.nupkg"
+          $symbols = "artifacts/Saraff.Tiff.$env:PACKAGE_VERSION.snupkg"
+          dotnet nuget push $package --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          if ($LASTEXITCODE -ne 0) { throw "Failed to push $package." }
+          dotnet nuget push $symbols --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          if ($LASTEXITCODE -ne 0) { throw "Failed to push $symbols." }
 
       - name: Upload package artifact
         uses: actions/upload-artifact@v4
