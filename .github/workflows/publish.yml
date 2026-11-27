@@ -1,0 +1,92 @@
+name: Publish NuGet
+
+on:
+  release:
+    types: [ published ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Package version without the leading "v" (for example 2.0.1)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nuget-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    environment:
+      name: nuget
+      url: https://www.nuget.org/packages/Saraff.Tiff
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Determine package version
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          $version = if ("${{ github.event_name }}" -eq "release") { $env:RELEASE_TAG } else { $env:INPUT_VERSION }
+          $version = ([string]$version).Trim()
+          if ($version.StartsWith("v", [System.StringComparison]::OrdinalIgnoreCase)) {
+            $version = $version.Substring(1)
+          }
+          if ([string]::IsNullOrWhiteSpace($version)) {
+            throw "Package version is required. Use a release tag like v2.0.1 or provide the version input."
+          }
+          "PACKAGE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding ascii
+          Write-Host "Publishing Saraff.Tiff $version"
+
+      - name: Restore
+        run: dotnet restore Saraff.Tiff.sln
+
+      - name: Build
+        shell: pwsh
+        run: dotnet build Saraff.Tiff.sln -c Release --no-restore -p:Version=$env:PACKAGE_VERSION -p:PackageVersion=$env:PACKAGE_VERSION -p:InformationalVersion=$env:PACKAGE_VERSION -p:ContinuousIntegrationBuild=true
+
+      - name: Test
+        run: dotnet test Saraff.Tiff.sln -c Release --no-build --verbosity normal
+
+      - name: Pack
+        shell: pwsh
+        run: dotnet pack src/Saraff.Tiff/Saraff.Tiff.csproj -c Release --no-build -o artifacts -p:PackageVersion=$env:PACKAGE_VERSION -p:Version=$env:PACKAGE_VERSION -p:InformationalVersion=$env:PACKAGE_VERSION -p:ContinuousIntegrationBuild=true
+
+      - name: Verify package and assembly versions
+        shell: pwsh
+        run: ./eng/verify-version.ps1 -PackageVersion $env:PACKAGE_VERSION -ArtifactsPath artifacts
+
+      - name: NuGet login (OIDC to temporary API key)
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push package to nuget.org
+        shell: pwsh
+        run: |
+          dotnet nuget push "artifacts/*.nupkg" --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          dotnet nuget push "artifacts/*.snupkg" --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-package
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 14

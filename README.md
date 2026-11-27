@@ -112,6 +112,17 @@ dotnet pack src/Saraff.Tiff/Saraff.Tiff.csproj -c Release -o artifacts
 dotnet run -c Release --project benchmarks/Saraff.Tiff.Benchmarks -- --job short
 ```
 
+## Publishing
+
+Publishing to nuget.org uses GitHub Actions OIDC via
+[NuGet Trusted Publishing](https://www.nuget.org/account/trustedpublishing).
+No long-lived API key is stored in the repository.
+
+The release workflow is `.github/workflows/publish.yml`; it runs when a GitHub
+Release is published or can be started manually. The nuget.org policy and
+repository environment setup are described in
+[docs/publishing.md](docs/publishing.md).
+
 ## License
 
 LGPL-3.0-or-later. See `COPYING.LESSER.txt` and `COPYING.txt`.

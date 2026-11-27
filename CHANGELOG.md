@@ -36,6 +36,10 @@
 ### Infrastructure
 
 - Added a solution, xUnit test suite, and GitHub Actions CI.
+- Added NuGet.org trusted publishing via GitHub OIDC
+  (`.github/workflows/publish.yml`, `docs/publishing.md`).
+- Package, assembly, and file versions are now derived from the release version
+  and verified by `eng/verify-version.ps1` in CI and before publishing.
 - Added hand-built little-endian/big-endian golden-file tests, randomized
   round-trip tests, mutation/random-byte fuzz tests, and a GDI+ interop test
   for files produced by `System.Drawing` on .NET Framework.
