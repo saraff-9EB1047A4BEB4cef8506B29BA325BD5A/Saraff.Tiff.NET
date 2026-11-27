@@ -1,9 +1,28 @@
 # Saraff.Tiff.NET
 
+[![NuGet](https://img.shields.io/nuget/v/Saraff.Tiff.svg)](https://www.nuget.org/packages/Saraff.Tiff/)
+[![CI](https://github.com/saraff-9EB1047A4BEB4cef8506B29BA325BD5A/Saraff.Tiff.NET/actions/workflows/ci.yml/badge.svg)](https://github.com/saraff-9EB1047A4BEB4cef8506B29BA325BD5A/Saraff.Tiff.NET/actions/workflows/ci.yml)
+![license: LGPL 3.0 or later](https://img.shields.io/badge/license-LGPL%203.0%20or%20later-blue?style=flat&logo=git)
+
 `Saraff.Tiff.NET` is a small, dependency-free C# library for reading and writing
 classic TIFF files at a low level. It does not decode or encode pixel data and
 does not implement compression codecs; it reads and writes TIFF headers,
 directories, tags, values, and arbitrary binary blocks.
+
+## Installation
+
+```powershell
+dotnet add package Saraff.Tiff
+```
+
+Package Manager Console:
+
+```powershell
+Install-Package Saraff.Tiff
+```
+
+See also the [NuGet package](https://www.nuget.org/packages/Saraff.Tiff/) and the
+[project wiki](https://saraff-9eb1047a4beb4cef8506b29ba325bd5a.github.io/sarafftiff/).
 
 ## Features
 
