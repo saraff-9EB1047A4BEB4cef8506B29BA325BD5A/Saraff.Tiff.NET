@@ -1,0 +1,117 @@
+# Saraff.Tiff.NET
+
+`Saraff.Tiff.NET` is a small, dependency-free C# library for reading and writing
+classic TIFF files at a low level. It does not decode or encode pixel data and
+does not implement compression codecs; it reads and writes TIFF headers,
+directories, tags, values, and arbitrary binary blocks.
+
+## Features
+
+- Forward-only, non-cached reading with explicit control over directories and tags.
+- Writing of single-page and multi-page TIFF files.
+- Little-endian and big-endian byte order.
+- Inline and out-of-line tag values, read in one bounded block per tag.
+- Reading and writing TIFF embedded at a non-zero stream position via `BaseOffset`.
+- Cached tag-to-enum mapping and explicit TIFF data type information.
+- Bounds checking and configurable limits for untrusted input.
+- Multi-target packages for `netstandard2.0`, `net48`, and `net10.0`.
+
+## Limitations
+
+- BigTIFF (`version 43`) is not supported.
+- Compression codecs (LZW, JPEG, CCITT, Deflate, and others) are not implemented.
+- Pixel decoding, photometric conversion, and EXIF/GPS object models are out of scope.
+- Streams must be readable/writable and seekable.
+- TIFF offsets are relative to the TIFF header. The header position can be set with
+  `BaseOffset` when TIFF data is embedded into a larger container.
+
+## Writing a TIFF file
+
+```csharp
+using System.Collections.ObjectModel;
+using System.IO;
+using Saraff.Tiff;
+using Saraff.Tiff.Core;
+
+var stream = new MemoryStream();
+var writer = TiffWriter.Create(stream);
+
+var header = writer.WriteHeader();
+// 2x2 RGB image with 8 bits per sample: 2 * 2 * 3 = 12 bytes.
+var pixels = writer.WriteData(new byte[12]);
+
+var tags = new Collection<ITag> {
+    Tag<ushort>.Create(TiffTags.ImageWidth, 2),
+    Tag<ushort>.Create(TiffTags.ImageLength, 2),
+    Tag<ushort>.Create(TiffTags.BitsPerSample, 8, 8, 8),
+    Tag<TiffCompression>.Create(TiffTags.Compression, TiffCompression.NONE),
+    Tag<TiffPhotoMetric>.Create(TiffTags.PhotometricInterpretation, TiffPhotoMetric.RGB),
+    Tag<TiffHandle>.Create(TiffTags.StripOffsets, pixels),
+    Tag<ushort>.Create(TiffTags.SamplesPerPixel, 3),
+    Tag<ushort>.Create(TiffTags.RowsPerStrip, 2),
+    Tag<ushort>.Create(TiffTags.StripByteCounts, 12)
+};
+
+writer.WriteImageFileDirectory(header, tags);
+writer.Flush();
+```
+
+## Reading a TIFF file
+
+```csharp
+stream.Position = 0;
+using var reader = TiffReader.Create(stream);
+reader.ReadHeader();
+
+// Read header first, then a directory, then all tags and their values.
+int tagCount = reader.ReadImageFileDirectory();
+ITag? tag;
+while ((tag = reader.ReadTag()) != null) {
+    object? value;
+    while ((value = reader.ReadValue()) != null) {
+        // Handle value. ASCII values are returned as string,
+        // RATIONAL/SRATIONAL as TiffRational.
+    }
+}
+```
+
+The reader enforces a strict call order: after `ReadTag()` all values of the tag
+must be consumed with `ReadValue()` (or `ReadHandle()`) before the next tag or
+directory can be read.
+
+## Resource ownership
+
+- `TiffReader.Create` and `TiffWriter.Create` default to `LeaveOpen = true`.
+  Pass `TiffReaderOptions`/`TiffWriterOptions` with `LeaveOpen = false` to make
+  the reader or writer dispose the stream.
+- The writer does not dispose `TiffHandle` instances supplied by the caller.
+- `TiffHandle.Dispose()` only marks the handle closed; it does not release data.
+
+## Safety limits
+
+`TiffReaderOptions` provides:
+
+- `MaxValueBytes` (default 64 MiB) — maximum size of a single buffered tag value.
+- `MaxPages` (default 1,000,000) — maximum number of IFDs.
+- `BaseOffset` (default 0) — absolute stream position of the TIFF header.
+
+`TiffWriterOptions.MaxValueBytes` limits buffered tag values on write, and
+`TiffWriterOptions.BaseOffset` writes the header at a non-zero stream position.
+
+Tag values are read in one bounded block per tag; `ReadData` remains the API for
+arbitrary binary blocks such as pixel data.
+
+## Building and testing
+
+```powershell
+dotnet build Saraff.Tiff.sln
+dotnet test Saraff.Tiff.sln
+dotnet pack src/Saraff.Tiff/Saraff.Tiff.csproj -c Release -o artifacts
+
+# Benchmarks
+dotnet run -c Release --project benchmarks/Saraff.Tiff.Benchmarks -- --job short
+```
+
+## License
+
+LGPL-3.0-or-later. See `COPYING.LESSER.txt` and `COPYING.txt`.

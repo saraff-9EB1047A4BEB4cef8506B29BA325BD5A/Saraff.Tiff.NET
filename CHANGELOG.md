@@ -1,0 +1,43 @@
+# Changelog
+
+## 2.0.0
+
+### Fixed
+
+- Corrected the `T6Options` tag identifier from 292 to 293.
+- Corrected `TIFF_IFD` handling: values are unsigned 32-bit offsets.
+- Validated the TIFF byte-order marker and version; BigTIFF is rejected explicitly.
+- Added bounds checking for IFD offsets, tag counts, value offsets, and data reads.
+- Fixed silent partial reads on truncated streams.
+- Fixed reading of `RATIONAL`/`SRATIONAL` values; they are now returned as `TiffRational`.
+- ASCII values are read as a `string` instead of individual characters.
+- Fixed the inconsistent `ITag` contract: writing now requires `ITagValues` and
+  reports a clear `ArgumentException` for unsupported implementations.
+
+### Changed
+
+- Migrated to SDK-style projects targeting `netstandard2.0`, `net48`, and `net10.0`.
+- Dropped the broken .NET 2.0 project; .NET 2.0 is no longer supported.
+- Added `TiffReaderOptions` and `TiffWriterOptions`.
+- Added `BaseOffset` to support TIFF embedded at a non-zero stream position.
+- Tag values are read once per tag into a bounded buffer instead of issuing one
+  stream read per element.
+- `LeaveOpen` defaults to `true`: the reader/writer no longer disposes caller streams.
+- The writer no longer disposes caller-provided `TiffHandle` instances.
+- Removed the public `_Tag` implementation base class; `Tag<T>` now implements
+  `ITagValues` directly.
+- The TIFF header must be read from and written at stream position 0.
+- Added big-endian read/write support.
+- Added `ITagInfo`/`ITagValues`, public `TiffDataType`, `TiffRational`,
+  `TiffFormatException`, and `TiffByteOrder`.
+- Added `MaxValueBytes` and `MaxPages` limits for untrusted input.
+- Tag-to-enum mapping is cached instead of scanning the assembly for every value.
+
+### Infrastructure
+
+- Added a solution, xUnit test suite, and GitHub Actions CI.
+- Added hand-built little-endian/big-endian golden-file tests, randomized
+  round-trip tests, mutation/random-byte fuzz tests, and a GDI+ interop test
+  for files produced by `System.Drawing` on .NET Framework.
+- Added a BenchmarkDotNet project for reading and writing 1000-tag directories.
+- Added NuGet package metadata and README.

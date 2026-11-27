@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows'))">netstandard2.0;net48;net10.0</TargetFrameworks>
+    <RootNamespace>Saraff.Tiff</RootNamespace>
+    <AssemblyName>Saraff.Tiff</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>sign.snk</AssemblyOriginatorKeyFile>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <Version>2.0.0</Version>
+    <AssemblyVersion>2.0.0.0</AssemblyVersion>
+    <FileVersion>2.0.0.0</FileVersion>
+    <Authors>SARAFF SOFTWARE</Authors>
+    <Company>SARAFF SOFTWARE</Company>
+    <Product>Saraff.Tiff.NET</Product>
+    <Description>Low-level reader and writer for TIFF files.</Description>
+    <Copyright>Copyright © SARAFF SOFTWARE 2014-2026</Copyright>
+    <PackageId>Saraff.Tiff</PackageId>
+    <Title>Saraff.Tiff.NET</Title>
+    <PackageTags>tiff;image;metadata</PackageTags>
+    <PackageLicenseExpression>LGPL-3.0-or-later</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/saraff-9EB1047A4BEB4cef8506B29BA325BD5A/Saraff.Tiff.NET</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/saraff-9EB1047A4BEB4cef8506B29BA325BD5A/Saraff.Tiff.NET</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" Link="README.md" />
+    <None Include="..\..\COPYING.txt" Pack="true" PackagePath="\" Link="COPYING.txt" />
+    <None Include="..\..\COPYING.LESSER.txt" Pack="true" PackagePath="\" Link="COPYING.LESSER.txt" />
+  </ItemGroup>
+
+</Project>
