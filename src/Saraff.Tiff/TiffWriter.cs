@@ -18,9 +18,30 @@ namespace Saraff.Tiff {
         /// </summary>
         /// <param name="stream">The stream that receives TIFF data.</param>
         /// <param name="leaveOpen">A value indicating whether the stream is left open when the writer is disposed.</param>
-        protected TiffWriter(Stream stream,bool leaveOpen) {
+        protected TiffWriter(Stream stream,bool leaveOpen):this(stream,leaveOpen,TiffCodecRegistry.Default,TiffValueCodecRegistry.Default) {
+        }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="TiffWriter"/> class.
+        /// </summary>
+        /// <param name="stream">The stream that receives TIFF data.</param>
+        /// <param name="leaveOpen">A value indicating whether the stream is left open when the writer is disposed.</param>
+        /// <param name="codecs">The registry of compression codecs used to encode data blocks.</param>
+        protected TiffWriter(Stream stream,bool leaveOpen,TiffCodecRegistry codecs):this(stream,leaveOpen,codecs,TiffValueCodecRegistry.Default) {
+        }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="TiffWriter"/> class.
+        /// </summary>
+        /// <param name="stream">The stream that receives TIFF data.</param>
+        /// <param name="leaveOpen">A value indicating whether the stream is left open when the writer is disposed.</param>
+        /// <param name="codecs">The registry of compression codecs used to encode data blocks.</param>
+        /// <param name="valueCodecs">The registry of value codecs used to write custom TIFF data types.</param>
+        protected TiffWriter(Stream stream,bool leaveOpen,TiffCodecRegistry codecs,TiffValueCodecRegistry valueCodecs) {
             this.BaseStream=stream??throw new ArgumentNullException(nameof(stream));
             this.LeaveOpen=leaveOpen;
+            this.Codecs=codecs??throw new ArgumentNullException(nameof(codecs));
+            this.ValueCodecs=valueCodecs??throw new ArgumentNullException(nameof(valueCodecs));
         }
 
         /// <summary>
@@ -95,9 +116,60 @@ namespace Saraff.Tiff {
         public abstract TiffHandle WriteData(byte[] data);
 
         /// <summary>
+        /// Compresses and writes arbitrary binary data.
+        /// </summary>
+        /// <param name="data">The uncompressed binary data.</param>
+        /// <param name="compression">The compression scheme to use.</param>
+        /// <returns>A handle to the written data.</returns>
+        /// <exception cref="NotSupportedException">No codec is registered for the compression scheme.</exception>
+        public TiffHandle WriteData(byte[] data,TiffCompression compression) {
+            return this.WriteData(data,compression,new TiffCodecContext(this.ByteOrder));
+        }
+
+        /// <summary>
+        /// Compresses and writes arbitrary binary data.
+        /// </summary>
+        /// <param name="data">The uncompressed binary data.</param>
+        /// <param name="compression">The compression scheme to use.</param>
+        /// <param name="context">The context that describes the data block.</param>
+        /// <returns>A handle to the written data.</returns>
+        /// <exception cref="NotSupportedException">No codec is registered for the compression scheme.</exception>
+        public TiffHandle WriteData(byte[] data,TiffCompression compression,TiffCodecContext context) {
+            if(data==null) {
+                throw new ArgumentNullException(nameof(data));
+            }
+            if(context==null) {
+                throw new ArgumentNullException(nameof(context));
+            }
+            var compressed=this.Codecs.Get(compression).Compress(data,context);
+            if(compressed==null) {
+                throw new InvalidOperationException($"The codec for compression '{(ushort)compression}' returned null.");
+            }
+            return this.WriteData(compressed);
+        }
+
+        /// <summary>
         /// Gets the underlying stream.
         /// </summary>
         public Stream BaseStream { get; }
+
+        /// <summary>
+        /// Gets the registry of compression codecs used to encode data blocks.
+        /// </summary>
+        public TiffCodecRegistry Codecs { get; }
+
+        /// <summary>
+        /// Gets the registry of value codecs used to write custom TIFF data types.
+        /// </summary>
+        public TiffValueCodecRegistry ValueCodecs { get; }
+
+        /// <summary>
+        /// Gets the byte order used for the written file.
+        /// </summary>
+        public TiffByteOrder ByteOrder {
+            get;
+            internal set;
+        } = TiffByteOrder.LittleEndian;
 
         /// <summary>
         /// Gets a value indicating whether the underlying stream is left open when the writer is disposed.

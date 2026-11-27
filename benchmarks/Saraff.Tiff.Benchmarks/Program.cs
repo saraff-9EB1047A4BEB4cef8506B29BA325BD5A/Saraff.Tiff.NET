@@ -4,6 +4,7 @@ using System.IO;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Running;
 using Saraff.Tiff;
+using Saraff.Tiff.Compression;
 using Saraff.Tiff.Core;
 
 namespace Saraff.Tiff.Benchmarks;
@@ -69,5 +70,62 @@ public static class Program {
 
     public static void Main(string[] args) {
         BenchmarkRunner.Run<TiffBenchmarks>(args:args);
+        BenchmarkRunner.Run<CodecBenchmarks>(args:args);
     }
+}
+
+[MemoryDiagnoser]
+public class CodecBenchmarks {
+
+    private const int Width=1024;
+    private const int Height=1024;
+
+    private byte[] _pixels=null!;
+
+    private PackBitsCodec _packBits=null!;
+
+    private LzwCodec _lzw=null!;
+
+    private DeflateCodec _deflate=null!;
+
+    private byte[] _packBitsData=null!;
+
+    private byte[] _lzwData=null!;
+
+    private byte[] _deflateData=null!;
+
+    [GlobalSetup]
+    public void Setup() {
+        this._pixels=new byte[Width*Height];
+        for(var y=0; y<Height; y++) {
+            for(var x=0; x<Width; x++) {
+                this._pixels[y*Width+x]=(byte)((x+y)&0xFF);
+            }
+        }
+
+        this._packBits=new PackBitsCodec();
+        this._lzw=new LzwCodec();
+        this._deflate=new DeflateCodec();
+        this._packBitsData=this._packBits.Compress(this._pixels,TiffCodecContext.Empty);
+        this._lzwData=this._lzw.Compress(this._pixels,TiffCodecContext.Empty);
+        this._deflateData=this._deflate.Compress(this._pixels,TiffCodecContext.Empty);
+    }
+
+    [Benchmark]
+    public byte[] PackBitsCompress() => this._packBits.Compress(this._pixels,TiffCodecContext.Empty);
+
+    [Benchmark]
+    public byte[] PackBitsDecompress() => this._packBits.Decompress(this._packBitsData,TiffCodecContext.Empty);
+
+    [Benchmark]
+    public byte[] LzwCompress() => this._lzw.Compress(this._pixels,TiffCodecContext.Empty);
+
+    [Benchmark]
+    public byte[] LzwDecompress() => this._lzw.Decompress(this._lzwData,TiffCodecContext.Empty);
+
+    [Benchmark]
+    public byte[] DeflateCompress() => this._deflate.Compress(this._pixels,TiffCodecContext.Empty);
+
+    [Benchmark]
+    public byte[] DeflateDecompress() => this._deflate.Decompress(this._deflateData,TiffCodecContext.Empty);
 }

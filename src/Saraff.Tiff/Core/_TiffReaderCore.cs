@@ -9,7 +9,7 @@ namespace Saraff.Tiff.Core {
 
         private readonly ReaderAutomatonContext _context;
 
-        internal _TiffReaderCore(Stream stream,TiffReaderOptions options):base(stream,options.LeaveOpen) {
+        internal _TiffReaderCore(Stream stream,TiffReaderOptions options):base(stream,options.LeaveOpen,options.Codecs,options.ValueCodecs,options.MaxDecodedBytes) {
             var binaryReader=new TiffBinaryReader(stream,TiffByteOrder.LittleEndian,options.BaseOffset);
             this._context=new ReaderAutomatonContext(this,binaryReader,options);
         }

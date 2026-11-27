@@ -31,6 +31,7 @@ namespace Saraff.Tiff.Automaton.Reader {
             }
 
             var dirOffset=reader.ReadUInt32();
+            this.Context.Reader.ByteOrder=reader.ByteOrder;
             this.Context.Reader.TiffVersion=version;
             this.Context.NextImageFileDirectory=dirOffset;
             this.Context.VisitedIfdOffsets.Clear();

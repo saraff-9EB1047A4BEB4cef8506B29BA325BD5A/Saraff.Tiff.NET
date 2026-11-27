@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.1.0
+
+### Added
+
+- `ITiffCompressionCodec` and `TiffCodecRegistry` for plugging in compression
+  codecs.
+- Built-in PackBits, LZW, zlib-wrapped Deflate, and `NONE` compression codecs.
+- Integer horizontal predictor (`Predictor = 2`) for the built-in codecs.
+- `TiffValueCodecRegistry` / `ITiffValueCodec` for custom TIFF data types.
+- Public `TiffTagAttribute` and extensible `TiffTagRegistry` for custom tag
+  enumeration mappings.
+- `TiffReader.ReadData`/`TiffWriter.WriteData` overloads that decode/encode data
+  blocks with a registered codec.
+- `TiffReaderOptions.Codecs`, `TiffReaderOptions.ValueCodecs`,
+  `TiffWriterOptions.Codecs`, and `TiffWriterOptions.ValueCodecs`.
+- `TiffReaderOptions.MaxDecodedBytes` to bound decompressed data.
+- Public `TiffReader.ByteOrder` and `TiffWriter.ByteOrder`; `TiffCodecRegistry.CreateEmpty()`.
+
 ## 2.0.0
 
 ### Fixed

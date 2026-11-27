@@ -9,6 +9,10 @@ namespace Saraff.Tiff.Core {
     internal static class TiffValueCodec {
 
         internal static object ReadOne(TiffBinaryReader reader,TiffDataType dataType) {
+            return ReadOne(reader,dataType,null);
+        }
+
+        internal static object ReadOne(TiffBinaryReader reader,TiffDataType dataType,TiffValueCodecRegistry? codecs) {
             switch(dataType) {
                 case TiffDataType.TIFF_BYTE:
                 case TiffDataType.TIFF_UNDEFINED:
@@ -35,16 +39,23 @@ namespace Saraff.Tiff.Core {
                 case TiffDataType.TIFF_ASCII:
                     throw new TiffFormatException("ASCII values must be read as a string.");
                 default:
+                    if(codecs!=null&&codecs.TryGet(dataType,out var codec)) {
+                        return codec!.Read(reader.ReadBytes(codec.Size),0,reader.ByteOrder);
+                    }
                     throw new TiffFormatException($"Unsupported TIFF data type '{dataType}'.");
             }
         }
 
         internal static void Write(TiffBinaryWriter writer,TiffDataType dataType,object? value) {
+            Write(writer,dataType,value,null);
+        }
+
+        internal static void Write(TiffBinaryWriter writer,TiffDataType dataType,object? value,TiffValueCodecRegistry? codecs) {
             if(value==null) {
                 throw new ArgumentException("A tag value cannot be null.",nameof(value));
             }
             var valueType=value.GetType();
-            if(valueType.IsEnum) {
+            if(valueType.IsEnum&&TiffTypeTable.IsBuiltIn(dataType)) {
                 value=Convert.ChangeType(value,Enum.GetUnderlyingType(valueType),CultureInfo.InvariantCulture);
                 valueType=value.GetType();
             }
@@ -96,6 +107,12 @@ namespace Saraff.Tiff.Core {
                     writer.WriteDouble(Convert.ToDouble(value,CultureInfo.InvariantCulture));
                     break;
                 default:
+                    if(codecs!=null&&codecs.TryGet(dataType,out var codec)) {
+                        var buffer=new byte[codec!.Size];
+                        codec.Write(buffer,0,value,writer.ByteOrder);
+                        writer.WriteBytes(buffer);
+                        break;
+                    }
                     throw new ArgumentException($"Unsupported TIFF data type '{dataType}'.",nameof(dataType));
             }
         }

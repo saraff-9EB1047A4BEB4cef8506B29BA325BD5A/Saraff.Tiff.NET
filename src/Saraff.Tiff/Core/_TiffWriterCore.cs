@@ -10,8 +10,9 @@ namespace Saraff.Tiff.Core {
         private readonly TiffWriterOptions _options;
         private readonly TiffBinaryWriter _writer;
 
-        internal _TiffWriterCore(Stream stream,TiffWriterOptions options):base(stream,options.LeaveOpen) {
+        internal _TiffWriterCore(Stream stream,TiffWriterOptions options):base(stream,options.LeaveOpen,options.Codecs,options.ValueCodecs) {
             this._options=options;
+            this.ByteOrder=options.ByteOrder;
             this._writer=new TiffBinaryWriter(stream,options.ByteOrder,options.BaseOffset);
         }
 
@@ -69,7 +70,7 @@ namespace Saraff.Tiff.Core {
 
             var serialized=new List<SerializedTag>(values.Count);
             foreach(var tag in values) {
-                var itemSize=tag.DataType==TiffDataType.TIFF_ASCII?1:TiffTypeTable.Sizeof(tag.DataType);
+                var itemSize=tag.DataType==TiffDataType.TIFF_ASCII?1:TiffTypeTable.Sizeof(tag.DataType,this.ValueCodecs);
                 if(itemSize<=0) {
                     throw new ArgumentException($"The tag 0x{(ushort)tag.TagId:X4} has an invalid data type.",nameof(tags));
                 }
@@ -174,7 +175,7 @@ namespace Saraff.Tiff.Core {
                     }
                 } else {
                     foreach(var value in tag.GetValues()) {
-                        TiffValueCodec.Write(writer,tag.DataType,value);
+                        TiffValueCodec.Write(writer,tag.DataType,value,this.ValueCodecs);
                     }
                 }
                 return stream.ToArray();

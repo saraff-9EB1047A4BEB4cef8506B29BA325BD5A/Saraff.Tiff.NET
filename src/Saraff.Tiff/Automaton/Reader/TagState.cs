@@ -27,7 +27,7 @@ namespace Saraff.Tiff.Automaton.Reader {
             var count=reader.ReadUInt32();
             var valueOffset=reader.ReadUInt32();
 
-            var itemSize=TiffTypeTable.Sizeof(dataType);
+            var itemSize=TiffTypeTable.Sizeof(dataType,context.Reader.ValueCodecs);
             if(itemSize<=0) {
                 throw new TiffFormatException($"Unsupported TIFF data type {(ushort)dataType} for tag {(ushort)tag}.");
             }
@@ -63,7 +63,7 @@ namespace Saraff.Tiff.Automaton.Reader {
             context.ValueReader=new TiffBinaryReader(valueData,reader.ByteOrder);
 
             this.FireEvent(TagState.ToValue);
-            return new ReadOnlyTag(tag,dataType,TiffTypeTable.Typeof(dataType),(int)count);
+            return new ReadOnlyTag(tag,dataType,TiffTypeTable.Typeof(dataType,context.Reader.ValueCodecs),(int)count);
         }
     }
 }

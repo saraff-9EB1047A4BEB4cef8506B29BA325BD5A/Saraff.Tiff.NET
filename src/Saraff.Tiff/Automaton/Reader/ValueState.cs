@@ -20,7 +20,7 @@ namespace Saraff.Tiff.Automaton.Reader {
                 return text;
             }
 
-            var value=TiffValueCodec.ReadOne(reader,tag.DataType);
+            var value=TiffValueCodec.ReadOne(reader,tag.DataType,context.Reader.ValueCodecs);
             context.ValueCountLeft--;
             return TiffTagRegistry.ToClrType(tag.Tag,value);
         }

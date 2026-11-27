@@ -33,13 +33,23 @@ using System.Collections.Generic;
 
 namespace Saraff.Tiff.Core {
 
+    /// <summary>
+    /// Associates a TIFF tag identifier with a CLR enumeration type.
+    /// </summary>
     [AttributeUsage(AttributeTargets.Enum,AllowMultiple=true,Inherited=false)]
-    internal sealed class TiffTagAttribute:Attribute {
+    public sealed class TiffTagAttribute:Attribute {
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="TiffTagAttribute"/> class.
+        /// </summary>
+        /// <param name="tag">The TIFF tag identifier.</param>
         public TiffTagAttribute(TiffTags tag) {
             this.Tag=tag;
         }
 
+        /// <summary>
+        /// Gets the TIFF tag identifier.
+        /// </summary>
         public TiffTags Tag {
             get;
             private set;

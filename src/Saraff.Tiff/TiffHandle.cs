@@ -62,7 +62,7 @@ namespace Saraff.Tiff {
 
         /// <summary>
         /// Closes the handle. The handle remains usable as a reference to its offset,
-        /// but it can no longer be passed to <see cref="TiffReader.ReadData"/>.
+        /// but it can no longer be passed to <see cref="TiffReader.ReadData(TiffHandle,long)"/>.
         /// </summary>
         public void Dispose() {
             this.IsOpen=false;

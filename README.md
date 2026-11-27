@@ -32,13 +32,19 @@ See also the [NuGet package](https://www.nuget.org/packages/Saraff.Tiff/) and th
 - Inline and out-of-line tag values, read in one bounded block per tag.
 - Reading and writing TIFF embedded at a non-zero stream position via `BaseOffset`.
 - Cached tag-to-enum mapping and explicit TIFF data type information.
+- Built-in PackBits, LZW, and Deflate codecs, plus integer (horizontal) prediction.
+- Extension points for custom tag enumerations, TIFF data type codecs, and
+  compression codecs.
 - Bounds checking and configurable limits for untrusted input.
 - Multi-target packages for `netstandard2.0`, `net48`, and `net10.0`.
 
 ## Limitations
 
 - BigTIFF (`version 43`) is not supported.
-- Compression codecs (LZW, JPEG, CCITT, Deflate, and others) are not implemented.
+- JPEG/OJPEG, JPEG2000, JBIG, CCITT fax, and vendor-specific compression schemes
+  are not built in, but can be plugged in through `ITiffCompressionCodec` and
+  `TiffCodecRegistry`.
+- The floating-point TIFF predictor (`Predictor = 3`) is not implemented.
 - Pixel decoding, photometric conversion, and EXIF/GPS object models are out of scope.
 - Streams must be readable/writable and seekable.
 - TIFF offsets are relative to the TIFF header. The header position can be set with
@@ -98,6 +104,80 @@ The reader enforces a strict call order: after `ReadTag()` all values of the tag
 must be consumed with `ReadValue()` (or `ReadHandle()`) before the next tag or
 directory can be read.
 
+## Built-in compression codecs
+
+`TiffCodecRegistry.Default`, and every registry created with `new TiffCodecRegistry()`,
+contains:
+
+- `TiffCompression.NONE` — pass-through.
+- `TiffCompression.PACKBITS` — PackBits run-length encoding.
+- `TiffCompression.LZW` — TIFF LZW.
+- `TiffCompression.ADOBE_DEFLATE` and `TiffCompression.DEFLATE` — zlib-wrapped Deflate.
+
+`TiffCodecRegistry.CreateEmpty()` creates a registry without codecs. Use
+`RegisterOrReplace` to substitute a different implementation for a built-in scheme.
+
+LZW and Deflate honor the integer horizontal predictor (`Predictor = 2`) when the
+`TiffCodecContext` contains `Predictor`, `ImageWidth`, `BitsPerSample`,
+`SamplesPerPixel`, and `PlanarConfiguration`.
+
+```csharp
+var tags = new Dictionary<TiffTags, object> {
+    [TiffTags.Predictor] = 2,
+    [TiffTags.ImageWidth] = 640,
+    [TiffTags.BitsPerSample] = new[] { 8, 8, 8 },
+    [TiffTags.SamplesPerPixel] = 3,
+    [TiffTags.PlanarConfiguration] = 1
+};
+var context = new TiffCodecContext(TiffByteOrder.LittleEndian, tags);
+
+var handle = writer.WriteData(pixels, TiffCompression.LZW, context);
+var decoded = reader.ReadData(handle, compressedLength, TiffCompression.LZW, context);
+```
+
+## Extending codecs
+
+The library exposes three extension points:
+
+- `ITiffCompressionCodec` + `TiffCodecRegistry` — encode and decode data blocks.
+- `ITiffValueCodec` + `TiffValueCodecRegistry` — read and write custom TIFF data types.
+- `TiffTagRegistry` + `TiffTagAttribute` — map custom tag values to CLR enumerations.
+
+Registries can be registered process-wide via their `Default` instances, or scoped
+to a reader/writer through options. Custom value codecs must not override built-in
+TIFF data types.
+
+```csharp
+sealed class XorCodec : ITiffCompressionCodec {
+    public TiffCompression Compression => TiffCompression.PACKBITS;
+    public byte[] Compress(byte[] data, TiffCodecContext context) => Transform(data);
+    public byte[] Decompress(byte[] data, TiffCodecContext context) => Transform(data);
+    static byte[] Transform(byte[] data) => data.Select(b => (byte)(b ^ 0x5A)).ToArray();
+}
+
+var codecs = new TiffCodecRegistry();
+codecs.RegisterOrReplace(new XorCodec());
+
+var writer = TiffWriter.Create(stream, new TiffWriterOptions { Codecs = codecs });
+var handle = writer.WriteData(pixels, TiffCompression.PACKBITS);
+
+var reader = TiffReader.Create(stream, new TiffReaderOptions { Codecs = codecs });
+// count is the number of compressed bytes, for example from StripByteCounts.
+var decoded = reader.ReadData(handle, compressedLength, TiffCompression.PACKBITS);
+```
+
+`TiffCodecContext` carries the byte order and the tag values that a codec may need,
+such as `Predictor`, `BitsPerSample`, and `ImageWidth`.
+
+Custom tag enumerations are registered from their `TiffTagAttribute` declarations:
+
+```csharp
+[TiffTag(TiffTags.PIXAR_FOVCOT)]
+enum MyTagValue : ushort { First = 1, Second = 2 }
+
+TiffTagRegistry.Register(typeof(MyTagValue));
+```
+
 ## Resource ownership
 
 - `TiffReader.Create` and `TiffWriter.Create` default to `LeaveOpen = true`.
@@ -111,6 +191,8 @@ directory can be read.
 `TiffReaderOptions` provides:
 
 - `MaxValueBytes` (default 64 MiB) — maximum size of a single buffered tag value.
+- `MaxDecodedBytes` (default 256 MiB) — maximum size of a decompressed data block;
+  `0` disables the limit.
 - `MaxPages` (default 1,000,000) — maximum number of IFDs.
 - `BaseOffset` (default 0) — absolute stream position of the TIFF header.
 

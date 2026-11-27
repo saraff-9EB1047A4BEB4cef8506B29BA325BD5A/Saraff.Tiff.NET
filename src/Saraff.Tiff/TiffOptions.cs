@@ -1,4 +1,5 @@
 using System;
+using Saraff.Tiff.Core;
 
 namespace Saraff.Tiff {
 
@@ -31,6 +32,24 @@ namespace Saraff.Tiff {
         /// </summary>
         public long BaseOffset { get; set; }
 
+        /// <summary>
+        /// Gets or sets the maximum size, in bytes, of a decompressed data block.
+        /// The default is 256 MiB. A value of 0 disables the limit.
+        /// </summary>
+        public int MaxDecodedBytes { get; set; } = 256 * 1024 * 1024;
+
+        /// <summary>
+        /// Gets or sets the registry of compression codecs used by <see cref="TiffReader.ReadData(TiffHandle,long,TiffCompression)"/>.
+        /// The default is <see cref="TiffCodecRegistry.Default"/>.
+        /// </summary>
+        public TiffCodecRegistry Codecs { get; set; } = TiffCodecRegistry.Default;
+
+        /// <summary>
+        /// Gets or sets the registry of value codecs used to read custom TIFF data types.
+        /// The default is <see cref="TiffValueCodecRegistry.Default"/>.
+        /// </summary>
+        public TiffValueCodecRegistry ValueCodecs { get; set; } = TiffValueCodecRegistry.Default;
+
         internal void Validate() {
             if(this.MaxValueBytes<=0) {
                 throw new ArgumentOutOfRangeException(nameof(this.MaxValueBytes));
@@ -40,6 +59,15 @@ namespace Saraff.Tiff {
             }
             if(this.BaseOffset<0) {
                 throw new ArgumentOutOfRangeException(nameof(this.BaseOffset));
+            }
+            if(this.MaxDecodedBytes<0) {
+                throw new ArgumentOutOfRangeException(nameof(this.MaxDecodedBytes));
+            }
+            if(this.Codecs==null) {
+                throw new ArgumentNullException(nameof(this.Codecs));
+            }
+            if(this.ValueCodecs==null) {
+                throw new ArgumentNullException(nameof(this.ValueCodecs));
             }
         }
     }
@@ -73,6 +101,18 @@ namespace Saraff.Tiff {
         /// </summary>
         public long BaseOffset { get; set; }
 
+        /// <summary>
+        /// Gets or sets the registry of compression codecs used by <see cref="TiffWriter.WriteData(byte[],TiffCompression)"/>.
+        /// The default is <see cref="TiffCodecRegistry.Default"/>.
+        /// </summary>
+        public TiffCodecRegistry Codecs { get; set; } = TiffCodecRegistry.Default;
+
+        /// <summary>
+        /// Gets or sets the registry of value codecs used to write custom TIFF data types.
+        /// The default is <see cref="TiffValueCodecRegistry.Default"/>.
+        /// </summary>
+        public TiffValueCodecRegistry ValueCodecs { get; set; } = TiffValueCodecRegistry.Default;
+
         internal void Validate() {
             if(this.MaxValueBytes<=0) {
                 throw new ArgumentOutOfRangeException(nameof(this.MaxValueBytes));
@@ -82,6 +122,12 @@ namespace Saraff.Tiff {
             }
             if(this.BaseOffset<0) {
                 throw new ArgumentOutOfRangeException(nameof(this.BaseOffset));
+            }
+            if(this.Codecs==null) {
+                throw new ArgumentNullException(nameof(this.Codecs));
+            }
+            if(this.ValueCodecs==null) {
+                throw new ArgumentNullException(nameof(this.ValueCodecs));
             }
         }
     }

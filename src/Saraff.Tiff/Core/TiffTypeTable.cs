@@ -65,12 +65,30 @@ namespace Saraff.Tiff.Core {
             };
         }
 
+        internal static bool IsBuiltIn(TiffDataType type) {
+            return Types.ContainsKey(type);
+        }
+
         internal static int Sizeof(TiffDataType type) {
-            return Types.TryGetValue(type,out var info)?info.Size:0;
+            return Sizeof(type,null);
+        }
+
+        internal static int Sizeof(TiffDataType type,TiffValueCodecRegistry? codecs) {
+            if(Types.TryGetValue(type,out var info)) {
+                return info.Size;
+            }
+            return codecs!=null&&codecs.TryGet(type,out var codec)?codec!.Size:0;
         }
 
         internal static Type Typeof(TiffDataType type) {
-            return Types.TryGetValue(type,out var info)?info.ClrType:typeof(object);
+            return Typeof(type,null);
+        }
+
+        internal static Type Typeof(TiffDataType type,TiffValueCodecRegistry? codecs) {
+            if(Types.TryGetValue(type,out var info)) {
+                return info.ClrType;
+            }
+            return codecs!=null&&codecs.TryGet(type,out var codec)?codec!.ClrType:typeof(object);
         }
 
         internal static TiffDataType TiffDataTypeof(Type type) {
