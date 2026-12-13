@@ -5,7 +5,11 @@ param(
 
     [string] $Configuration = "Release",
 
-    [string] $ArtifactsPath = "artifacts"
+    [string] $ArtifactsPath = "artifacts",
+
+    [string] $PackageId = "Saraff.Tiff",
+
+    [string] $ProjectDirectory = "src\Saraff.Tiff"
 )
 
 $ErrorActionPreference = "Stop"
@@ -26,7 +30,7 @@ $expectedAssemblyVersion = [version]::new(
     [int] $normalized[3]
 )
 
-$nupkgPath = Join-Path $ArtifactsPath "Saraff.Tiff.$PackageVersion.nupkg"
+$nupkgPath = Join-Path $ArtifactsPath "$PackageId.$PackageVersion.nupkg"
 if (-not (Test-Path -LiteralPath $nupkgPath)) {
     throw "Package file was not found: $nupkgPath"
 }
@@ -59,10 +63,10 @@ try {
     $archive.Dispose()
 }
 
-$libraryBin = Join-Path "src\Saraff.Tiff\bin" $Configuration
-$dlls = @(Get-ChildItem -LiteralPath $libraryBin -Recurse -File -Filter "Saraff.Tiff.dll" -ErrorAction SilentlyContinue)
+$libraryBin = Join-Path (Join-Path $ProjectDirectory "bin") $Configuration
+$dlls = @(Get-ChildItem -LiteralPath $libraryBin -Recurse -File -Filter "$PackageId.dll" -ErrorAction SilentlyContinue)
 if ($dlls.Count -eq 0) {
-    throw "No Saraff.Tiff.dll files were found under '$libraryBin'."
+    throw "No $PackageId.dll files were found under '$libraryBin'."
 }
 
 foreach ($dll in $dlls) {
@@ -79,4 +83,4 @@ foreach ($dll in $dlls) {
     Write-Host "Version OK: $($dll.FullName) -> assembly $assemblyVersion, file $fileVersion"
 }
 
-Write-Host "Version check passed: package '$PackageVersion', assembly '$expectedAssemblyVersion'."
+Write-Host "Version check passed: package '$PackageId.$PackageVersion', assembly '$expectedAssemblyVersion'."

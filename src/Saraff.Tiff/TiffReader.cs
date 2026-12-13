@@ -153,7 +153,14 @@ namespace Saraff.Tiff {
                 throw new ArgumentNullException(nameof(context));
             }
             var data=this.ReadData(handle,count);
-            var result=this.Codecs.Get(compression).Decompress(data,context);
+            var limit=this.MaxDecodedBytes;
+            if(context.MaxDecodedBytes>0&&(limit==0||context.MaxDecodedBytes<limit)) {
+                limit=context.MaxDecodedBytes;
+            }
+            var codecContext=limit==context.MaxDecodedBytes
+                ?context
+                :new TiffCodecContext(context.ByteOrder,context.Tags,limit,context.BlockInfo);
+            var result=this.Codecs.Get(compression).Decompress(data,codecContext);
             if(result==null) {
                 throw new InvalidOperationException($"The codec for compression '{(ushort)compression}' returned null.");
             }

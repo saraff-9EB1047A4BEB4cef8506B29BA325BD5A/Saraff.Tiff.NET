@@ -27,7 +27,7 @@ namespace Saraff.Tiff.Core {
         /// Initializes a new instance of the <see cref="TiffCodecContext"/> class
         /// with little-endian byte order and no tag values.
         /// </summary>
-        public TiffCodecContext():this(TiffByteOrder.LittleEndian,null,0) {
+        public TiffCodecContext():this(TiffByteOrder.LittleEndian,null,0,TiffCodecBlockInfo.Empty) {
         }
 
         /// <summary>
@@ -35,7 +35,7 @@ namespace Saraff.Tiff.Core {
         /// with the specified byte order and no tag values.
         /// </summary>
         /// <param name="byteOrder">The byte order of the TIFF stream.</param>
-        public TiffCodecContext(TiffByteOrder byteOrder):this(byteOrder,null,0) {
+        public TiffCodecContext(TiffByteOrder byteOrder):this(byteOrder,null,0,TiffCodecBlockInfo.Empty) {
         }
 
         /// <summary>
@@ -43,7 +43,7 @@ namespace Saraff.Tiff.Core {
         /// </summary>
         /// <param name="byteOrder">The byte order of the TIFF stream.</param>
         /// <param name="tags">The tag values that describe the data block. Single values are stored as objects; multi-value tags may be stored as arrays.</param>
-        public TiffCodecContext(TiffByteOrder byteOrder,IReadOnlyDictionary<TiffTags,object>? tags):this(byteOrder,tags,0) {
+        public TiffCodecContext(TiffByteOrder byteOrder,IReadOnlyDictionary<TiffTags,object>? tags):this(byteOrder,tags,0,TiffCodecBlockInfo.Empty) {
         }
 
         /// <summary>
@@ -52,7 +52,17 @@ namespace Saraff.Tiff.Core {
         /// <param name="byteOrder">The byte order of the TIFF stream.</param>
         /// <param name="tags">The tag values that describe the data block. Single values are stored as objects; multi-value tags may be stored as arrays.</param>
         /// <param name="maxDecodedBytes">The maximum number of bytes a codec may produce, or 0 for no limit.</param>
-        public TiffCodecContext(TiffByteOrder byteOrder,IReadOnlyDictionary<TiffTags,object>? tags,int maxDecodedBytes) {
+        public TiffCodecContext(TiffByteOrder byteOrder,IReadOnlyDictionary<TiffTags,object>? tags,int maxDecodedBytes):this(byteOrder,tags,maxDecodedBytes,TiffCodecBlockInfo.Empty) {
+        }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="TiffCodecContext"/> class.
+        /// </summary>
+        /// <param name="byteOrder">The byte order of the TIFF stream.</param>
+        /// <param name="tags">The tag values that describe the data block. Single values are stored as objects; multi-value tags may be stored as arrays.</param>
+        /// <param name="maxDecodedBytes">The maximum number of bytes a codec may produce, or 0 for no limit.</param>
+        /// <param name="blockInfo">The information about the data block that the codec is processing.</param>
+        public TiffCodecContext(TiffByteOrder byteOrder,IReadOnlyDictionary<TiffTags,object>? tags,int maxDecodedBytes,TiffCodecBlockInfo blockInfo) {
             if(byteOrder!=TiffByteOrder.LittleEndian&&byteOrder!=TiffByteOrder.BigEndian) {
                 throw new ArgumentOutOfRangeException(nameof(byteOrder));
             }
@@ -62,6 +72,7 @@ namespace Saraff.Tiff.Core {
             this.ByteOrder=byteOrder;
             this.Tags=tags??NoTags;
             this.MaxDecodedBytes=maxDecodedBytes;
+            this.BlockInfo=blockInfo;
         }
 
         /// <summary>
@@ -78,6 +89,16 @@ namespace Saraff.Tiff.Core {
         /// Gets the maximum number of bytes a codec may produce, or 0 for no limit.
         /// </summary>
         public int MaxDecodedBytes { get; }
+
+        /// <summary>
+        /// Gets the information about the data block that the codec is processing.
+        /// </summary>
+        /// <remarks>
+        /// Strip-oriented codecs use this value to learn the number of rows in the
+        /// current strip and the zero-based strip index. The value is
+        /// <see cref="TiffCodecBlockInfo.Empty"/> when the caller does not supply it.
+        /// </remarks>
+        public TiffCodecBlockInfo BlockInfo { get; }
 
         /// <summary>
         /// Tries to get a tag value.

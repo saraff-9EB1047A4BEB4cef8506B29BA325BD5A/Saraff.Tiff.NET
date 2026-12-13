@@ -141,6 +141,30 @@ public class CodecTests {
         Assert.Equal(TiffByteOrder.BigEndian,codec.LastContext.ByteOrder);
     }
 
+    [Fact]
+    public void CompressionCodec_ReceivesStricterReaderLimit() {
+        var codecs=TiffCodecRegistry.CreateEmpty();
+        var codec=new ContextCapturingCodec();
+        codecs.Register(codec);
+
+        var stream=new MemoryStream();
+        using(var writer=TiffWriter.Create(stream,new TiffWriterOptions { Codecs=codecs })) {
+            var handle=writer.WriteData(
+                new byte[] { 1,2,3 },
+                TiffCompression.PACKBITS,
+                new TiffCodecContext(TiffByteOrder.LittleEndian,null,0));
+            writer.Flush();
+
+            stream.Position=0;
+            using var reader=TiffReader.Create(stream,new TiffReaderOptions { Codecs=codecs, MaxDecodedBytes=123 });
+            reader.ReadData(handle,3,TiffCompression.PACKBITS,new TiffCodecContext(TiffByteOrder.LittleEndian,null,0));
+            Assert.Equal(123,codec.LastContext!.MaxDecodedBytes);
+
+            reader.ReadData(handle,3,TiffCompression.PACKBITS,new TiffCodecContext(TiffByteOrder.LittleEndian,null,50));
+            Assert.Equal(50,codec.LastContext!.MaxDecodedBytes);
+        }
+    }
+
     private sealed class ContextCapturingCodec:ITiffCompressionCodec {
 
         internal TiffCodecContext? LastContext { get; private set; }

@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.2.0
+
+### Added
+
+- Public `TiffCodecBlockInfo` and `TiffCodecContext.BlockInfo` so strip-oriented
+  codecs can learn the rows in the current strip and the strip index.
+- Companion package `Saraff.Tiff.Compression.Ccitt` with CCITT RLE/RLEW,
+  Group 3 (1D/2D), and Group 4 (T.6) encoders and decoders, plus explicit
+  `CcittCodecs.Register` registration.
+- CCITT mutation fuzz harness, fuzz smoke tests, and a BenchmarkDotNet suite
+  with a nightly hardening workflow.
+- TIFF-faithful CCITT framing: byte-aligned Compression 2 rows, Group 3 fill
+  bits and `K = 2` 1D/2D schedule without RTC, Group 4 EOFB, and raw sample
+  polarity independent of `PhotometricInterpretation`.
+- `TiffReader` applies its `MaxDecodedBytes` limit before invoking a codec.
+
 ## 2.1.0
 
 ### Added

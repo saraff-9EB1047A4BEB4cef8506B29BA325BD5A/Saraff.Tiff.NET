@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows'))">netstandard2.0;net48;net10.0</TargetFrameworks>
+    <RootNamespace>Saraff.Tiff.Compression.Ccitt</RootNamespace>
+    <AssemblyName>Saraff.Tiff.Compression.Ccitt</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>..\Saraff.Tiff\sign.snk</AssemblyOriginatorKeyFile>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <Version>2.2.0</Version>
+    <Authors>SARAFF SOFTWARE</Authors>
+    <Company>SARAFF SOFTWARE</Company>
+    <Product>Saraff.Tiff.NET</Product>
+    <Description>CCITT RLE/RLEW, Group 3, and Group 4 compression codecs for Saraff.Tiff.</Description>
+    <Copyright>Copyright © SARAFF SOFTWARE 2014-2026</Copyright>
+    <PackageId>Saraff.Tiff.Compression.Ccitt</PackageId>
+    <Title>Saraff.Tiff.Compression.Ccitt</Title>
+    <PackageTags>tiff;ccitt;rle;g3;g4;t4;t6;fax;compression</PackageTags>
+    <PackageLicenseExpression>LGPL-3.0-or-later</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/saraff-9EB1047A4BEB4cef8506B29BA325BD5A/Saraff.Tiff.NET</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/saraff-9EB1047A4BEB4cef8506B29BA325BD5A/Saraff.Tiff.NET</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Saraff.Tiff\Saraff.Tiff.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\COPYING.txt" Pack="true" PackagePath="\" Link="COPYING.txt" />
+    <None Include="..\..\COPYING.LESSER.txt" Pack="true" PackagePath="\" Link="COPYING.LESSER.txt" />
+  </ItemGroup>
+
+</Project>

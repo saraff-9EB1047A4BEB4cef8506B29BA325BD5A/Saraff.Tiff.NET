@@ -41,9 +41,12 @@ See also the [NuGet package](https://www.nuget.org/packages/Saraff.Tiff/) and th
 ## Limitations
 
 - BigTIFF (`version 43`) is not supported.
-- JPEG/OJPEG, JPEG2000, JBIG, CCITT fax, and vendor-specific compression schemes
-  are not built in, but can be plugged in through `ITiffCompressionCodec` and
-  `TiffCodecRegistry`.
+- JPEG/OJPEG, JPEG2000, JBIG, and vendor-specific compression schemes are not
+  built in, but can be plugged in through `ITiffCompressionCodec` and
+  `TiffCodecRegistry`. CCITT RLE/RLEW, Group 3, and Group 4 encoding and
+  decoding are available in the separate
+  [`Saraff.Tiff.Compression.Ccitt`](https://www.nuget.org/packages/Saraff.Tiff.Compression.Ccitt/)
+  package.
 - The floating-point TIFF predictor (`Predictor = 3`) is not implemented.
 - Pixel decoding, photometric conversion, and EXIF/GPS object models are out of scope.
 - Streams must be readable/writable and seekable.
@@ -114,6 +117,16 @@ contains:
 - `TiffCompression.LZW` — TIFF LZW.
 - `TiffCompression.ADOBE_DEFLATE` and `TiffCompression.DEFLATE` — zlib-wrapped Deflate.
 
+CCITT RLE/RLEW, Group 3, and Group 4 encoding and decoding are provided by the
+separate `Saraff.Tiff.Compression.Ccitt` package. Register them explicitly so
+that the default registry stays small for callers that do not read
+fax-compressed files:
+
+```csharp
+var codecs = new TiffCodecRegistry();
+CcittCodecs.Register(codecs);
+```
+
 `TiffCodecRegistry.CreateEmpty()` creates a registry without codecs. Use
 `RegisterOrReplace` to substitute a different implementation for a built-in scheme.
 
@@ -169,6 +182,15 @@ var decoded = reader.ReadData(handle, compressedLength, TiffCompression.PACKBITS
 `TiffCodecContext` carries the byte order and the tag values that a codec may need,
 such as `Predictor`, `BitsPerSample`, and `ImageWidth`.
 
+For strip-oriented codecs, `TiffCodecContext.BlockInfo` describes the strip being
+processed: the number of rows it contains and its zero-based index. A
+`RowsInStrip` value of `0` means the row count is unknown.
+
+```csharp
+var blockInfo = new TiffCodecBlockInfo(rowsInStrip: 64, stripIndex: 0);
+var context = new TiffCodecContext(TiffByteOrder.LittleEndian, tags, 0, blockInfo);
+```
+
 Custom tag enumerations are registered from their `TiffTagAttribute` declarations:
 
 ```csharp
@@ -211,6 +233,10 @@ dotnet pack src/Saraff.Tiff/Saraff.Tiff.csproj -c Release -o artifacts
 
 # Benchmarks
 dotnet run -c Release --project benchmarks/Saraff.Tiff.Benchmarks -- --job short
+
+# CCITT fuzz and benchmarks
+dotnet run -c Release --project tools/Saraff.Tiff.Compression.Ccitt.Fuzz -- --seconds 60
+dotnet run -c Release --project benchmarks/Saraff.Tiff.Compression.Ccitt.Benchmarks -- --job short
 ```
 
 ## Publishing

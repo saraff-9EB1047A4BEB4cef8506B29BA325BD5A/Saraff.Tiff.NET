@@ -1,0 +1,71 @@
+name: Hardening
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+    inputs:
+      fuzz_seconds:
+        description: Fuzz duration in seconds
+        required: false
+        default: "600"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hardening-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore
+        run: dotnet restore tools/Saraff.Tiff.Compression.Ccitt.Fuzz/Saraff.Tiff.Compression.Ccitt.Fuzz.csproj
+      - name: Build
+        run: dotnet build tools/Saraff.Tiff.Compression.Ccitt.Fuzz/Saraff.Tiff.Compression.Ccitt.Fuzz.csproj -c Release --no-restore
+      - name: Fuzz decoders
+        env:
+          FUZZ_SECONDS: ${{ github.event.inputs.fuzz_seconds || '600' }}
+        run: >
+          dotnet run -c Release --no-build
+          --project tools/Saraff.Tiff.Compression.Ccitt.Fuzz
+          -- --seconds $FUZZ_SECONDS --seed ${{ github.run_number }} --output fuzz-artifacts
+      - name: Upload fuzz inputs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ccitt-fuzz-artifacts
+          path: fuzz-artifacts/**
+          if-no-files-found: ignore
+
+  benchmarks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore
+        run: dotnet restore benchmarks/Saraff.Tiff.Compression.Ccitt.Benchmarks/Saraff.Tiff.Compression.Ccitt.Benchmarks.csproj
+      - name: Build
+        run: dotnet build benchmarks/Saraff.Tiff.Compression.Ccitt.Benchmarks/Saraff.Tiff.Compression.Ccitt.Benchmarks.csproj -c Release --no-restore
+      - name: Run benchmarks
+        run: >
+          dotnet run -c Release --no-build
+          --project benchmarks/Saraff.Tiff.Compression.Ccitt.Benchmarks
+          -- --job short --filter "*"
+      - name: Upload benchmark results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ccitt-benchmarks
+          path: BenchmarkDotNet.Artifacts/**
+          if-no-files-found: ignore

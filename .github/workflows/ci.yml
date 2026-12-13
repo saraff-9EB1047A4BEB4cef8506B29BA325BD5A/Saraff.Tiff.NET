@@ -47,7 +47,10 @@ jobs:
         run: |
           $version = "0.0.0-ci.${{ github.run_number }}"
           dotnet pack src/Saraff.Tiff/Saraff.Tiff.csproj -c Release -o artifacts -p:PackageVersion=$version -p:Version=$version -p:InformationalVersion=$version -p:ContinuousIntegrationBuild=true
+          dotnet pack src/Saraff.Tiff.Compression.Ccitt/Saraff.Tiff.Compression.Ccitt.csproj -c Release -o artifacts -p:PackageVersion=$version -p:Version=$version -p:InformationalVersion=$version -p:ContinuousIntegrationBuild=true
           ./eng/verify-version.ps1 -PackageVersion $version -ArtifactsPath artifacts
+          ./eng/verify-version.ps1 -PackageVersion $version -ArtifactsPath artifacts -PackageId "Saraff.Tiff.Compression.Ccitt" -ProjectDirectory "src/Saraff.Tiff.Compression.Ccitt"
+          ./eng/verify-package-dependency.ps1 -PackagePath "artifacts/Saraff.Tiff.Compression.Ccitt.$version.nupkg" -ExpectedVersion $version
       - uses: actions/upload-artifact@v4
         with:
           name: nuget-ci
