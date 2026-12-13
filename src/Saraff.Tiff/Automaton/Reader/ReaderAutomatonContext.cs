@@ -34,6 +34,23 @@ namespace Saraff.Tiff.Automaton.Reader {
             return this.Current.ReadImageFileDirectory();
         }
 
+        public int ReadImageFileDirectoryAt(long offset) {
+            if(!this.HeaderRead) {
+                throw new InvalidOperationException("The TIFF header must be read before an image file directory can be read.");
+            }
+            if(offset<0) {
+                throw new ArgumentOutOfRangeException(nameof(offset));
+            }
+            if(offset<8) {
+                throw new TiffFormatException($"The IFD offset {offset} is outside of the stream.");
+            }
+
+            this.VisitedIfdOffsets.Clear();
+            this.NextImageFileDirectory=offset;
+            this.Current=this.ImageFileDirectoryState;
+            return this.Current.ReadImageFileDirectory();
+        }
+
         public ITag? ReadTag() {
             return this.Current.ReadTag();
         }
@@ -65,6 +82,8 @@ namespace Saraff.Tiff.Automaton.Reader {
         internal TiffBinaryReader BinaryReader { get; }
 
         internal TiffReaderOptions Options { get; }
+
+        internal bool HeaderRead { get; set; }
 
         internal HashSet<long> VisitedIfdOffsets { get; }=new HashSet<long>();
 

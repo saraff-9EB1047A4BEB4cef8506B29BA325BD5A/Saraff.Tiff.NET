@@ -35,6 +35,7 @@ namespace Saraff.Tiff.Automaton.Reader {
             this.Context.Reader.TiffVersion=version;
             this.Context.NextImageFileDirectory=dirOffset;
             this.Context.VisitedIfdOffsets.Clear();
+            this.Context.HeaderRead=true;
 
             this.FireEvent(HeaderState.ToIfd);
         }

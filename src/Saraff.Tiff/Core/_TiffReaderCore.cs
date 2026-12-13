@@ -24,6 +24,11 @@ namespace Saraff.Tiff.Core {
             return this._context.ReadImageFileDirectory();
         }
 
+        public override int ReadImageFileDirectoryAt(long offset) {
+            this.ThrowIfDisposed();
+            return this._context.ReadImageFileDirectoryAt(offset);
+        }
+
         public override ITag? ReadTag() {
             this.ThrowIfDisposed();
             return this._context.ReadTag();

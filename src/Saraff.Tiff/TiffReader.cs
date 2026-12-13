@@ -101,6 +101,22 @@ namespace Saraff.Tiff {
         public abstract int ReadImageFileDirectory();
 
         /// <summary>
+        /// Reads the image file directory (IFD) at the specified offset.
+        /// </summary>
+        /// <param name="offset">The offset of the IFD relative to the TIFF header.</param>
+        /// <returns>The number of tags in the directory.</returns>
+        /// <remarks>
+        /// Use this method to read a directory that is not part of the sequential IFD chain,
+        /// such as a directory referenced by the SubIFD or EXIF tags. The call starts a new
+        /// directory chain at <paramref name="offset"/>; any tags and values that have not
+        /// been read from the previous directory are abandoned.
+        /// </remarks>
+        /// <exception cref="NotSupportedException">The reader does not support reading a directory by offset.</exception>
+        public virtual int ReadImageFileDirectoryAt(long offset) {
+            throw new NotSupportedException("The reader does not support reading an image file directory by offset.");
+        }
+
+        /// <summary>
         /// Reads the next tag in the current directory.
         /// </summary>
         /// <returns>The tag, or <c>null</c> if all tags have been read.</returns>

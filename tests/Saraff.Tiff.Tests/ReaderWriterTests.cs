@@ -251,5 +251,51 @@ public class ReaderWriterTests {
         Assert.Single(directory);
         Assert.Equal(new TiffRational(-1,2),directory[0].Values[0]);
     }
+
+    [Fact]
+    public void ReadImageFileDirectoryAt_ReadsDirectoryByOffset() {
+        var stream=new MemoryStream();
+        using(var writer=new BinaryWriter(stream,System.Text.Encoding.UTF8,true)) {
+            writer.Write((byte)'I');
+            writer.Write((byte)'I');
+            writer.Write((ushort)42);
+            writer.Write(8u);
+            writer.Write((ushort)1);
+            writer.Write((ushort)TiffTags.SubIfd);
+            writer.Write((ushort)TiffDataType.TIFF_IFD);
+            writer.Write(1u);
+            writer.Write(26u);
+            writer.Write(0u);
+            writer.Write((ushort)1);
+            writer.Write((ushort)TiffTags.ImageWidth);
+            writer.Write((ushort)TiffDataType.TIFF_SHORT);
+            writer.Write(1u);
+            writer.Write((ushort)99);
+            writer.Write((ushort)0);
+            writer.Write(0u);
+        }
+        stream.Position=0;
+
+        using var reader=TiffReader.Create(stream);
+        reader.ReadHeader();
+        Assert.Equal(1,reader.ReadImageFileDirectory());
+        var subIfd=reader.ReadTag();
+        Assert.NotNull(subIfd);
+        Assert.Equal(TiffTags.SubIfd,subIfd.TagId);
+        Assert.Equal(26u,Assert.IsType<uint>(reader.ReadValue()));
+        Assert.Null(reader.ReadValue());
+        Assert.Null(reader.ReadTag());
+
+        Assert.Equal(1,reader.ReadImageFileDirectoryAt(26));
+        var width=reader.ReadTag();
+        Assert.NotNull(width);
+        Assert.Equal(TiffTags.ImageWidth,width.TagId);
+        Assert.Equal((ushort)99,reader.ReadValue());
+        Assert.Null(reader.ReadValue());
+        Assert.Null(reader.ReadTag());
+
+        Assert.Equal(1,reader.ReadImageFileDirectoryAt(26));
+        Assert.Equal(TiffTags.ImageWidth,reader.ReadTag()!.TagId);
+    }
 }
 

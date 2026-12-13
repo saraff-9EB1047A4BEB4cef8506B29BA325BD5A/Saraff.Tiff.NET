@@ -153,6 +153,18 @@ public class ValidationTests {
     }
 
     [Fact]
+    public void ReadImageFileDirectoryAt_ValidatesCallOrderAndOffset() {
+        using var stream=WriteByteTagFile(1);
+        using var reader=TiffReader.Create(stream);
+        Assert.Throws<InvalidOperationException>(()=>reader.ReadImageFileDirectoryAt(8));
+        reader.ReadHeader();
+        Assert.Throws<ArgumentOutOfRangeException>(()=>reader.ReadImageFileDirectoryAt(-1));
+        Assert.Throws<TiffFormatException>(()=>reader.ReadImageFileDirectoryAt(0));
+        Assert.Throws<TiffFormatException>(()=>reader.ReadImageFileDirectoryAt(long.MaxValue));
+        Assert.Equal(1,reader.ReadImageFileDirectoryAt(8));
+    }
+
+    [Fact]
     public void Reader_EnforcesCallOrder() {
         using var stream=WriteByteTagFile(1);
         using var reader=TiffReader.Create(stream);
